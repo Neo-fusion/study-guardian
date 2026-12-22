@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "study-guardian"
+version = "0.1.0"
+description = "Local AI study monitor, forceful reminder system, and notes/test generator powered by Ollama."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "requests>=2.31.0",
+    "Pillow>=10.2.0",
+    "mss>=9.0.1",
+    "customtkinter>=5.2.2",
+    "pystray>=0.19.5",
+    "pypdf>=4.2.0",
+    "python-docx>=1.1.0",
+    "beautifulsoup4>=4.12.3",
+    "trafilatura>=1.8.0",
+    "ddgs>=6.0.0",
+    "youtube-transcript-api>=0.6.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,0 +1,22 @@
+# Core & AI
+requests>=2.31.0
+Pillow>=10.2.0
+mss>=9.0.1
+
+# GUI & System Tray
+customtkinter>=5.2.2
+pystray>=0.19.5
+
+# Document & Web Ingestion
+pypdf>=4.2.0
+python-docx>=1.1.0
+beautifulsoup4>=4.12.3
+trafilatura>=1.8.0
+ddgs>=6.0.0
+youtube-transcript-api>=0.6.2
+
+# Windows Notifications (gracefully optional on non-Windows)
+winotify>=1.1.0; platform_system == "Windows"
+
+# Testing
+pytest>=8.0.0
