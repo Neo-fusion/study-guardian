@@ -66,7 +66,16 @@ def test_fetch_url_content_html():
 
 
 class _StubStudyOllama(OllamaClient):
-    def generate_notes(self, title, content, text_model, focus_hint="", max_chars=24000):
+    def generate_notes(
+        self,
+        title,
+        content,
+        text_model,
+        focus_hint="",
+        max_chars=24000,
+        num_ctx=4096,
+        keep_alive=None,
+    ):
         return f"# {title}\n\n- Key takeaway from: {content[:40]}"
 
     def generate_quiz(
@@ -78,6 +87,8 @@ class _StubStudyOllama(OllamaClient):
         difficulty="medium",
         question_types=None,
         max_chars=24000,
+        num_ctx=4096,
+        keep_alive=None,
     ):
         return {
             "title": f"{title} Quiz",

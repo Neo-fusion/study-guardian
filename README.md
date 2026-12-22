@@ -1,8 +1,17 @@
 # StudyGuardian
 
-> **100% local AI study monitor, forceful focus coach, and study notes/test generator for Windows 10/11 — powered by [Ollama](https://ollama.com).**
+> **100% local AI study monitor, forceful focus coach, and study notes/test generator built for student laptops (8 GB – 16 GB RAM) — powered by [Ollama](https://ollama.com).**
 
-StudyGuardian runs quietly on your laptop, periodically checks your screen using a local Vision-Language Model (`qwen2.5vl:7b`), tells you whether you are **studying** or **distracted**, **forcefully reminds you** if you ignore gentle warnings, and turns your **uploaded files or internet-fetched articles** into structured study notes and interactive practice tests.
+StudyGuardian runs quietly on your laptop, periodically checks your screen using a compact 4-bit quantized Vision-Language Model (`qwen3-vl:2b`, only **1.9 GB**), tells you whether you are **studying** or **distracted**, **forcefully reminds you** if you ignore gentle warnings, and turns your **uploaded files or internet-fetched articles** into structured study notes and interactive practice tests.
+
+---
+
+## Built for Student Laptops (Low-RAM Optimizations)
+
+- **Single tiny 1.9 GB model (`qwen3-vl:2b`):** Handles screen checking, image OCR, notes, and quizzes—no need to download two separate 5+ GB models.
+- **On-demand RAM unloading (`keep_alive: 20s`):** Frees the AI model from RAM shortly after each check so your browser, PDF reader, or IDE keeps its memory.
+- **Per-task context sizing (`num_ctx`):** Uses a compact `2048`-token window for screen checks (saving gigabytes of KV-cache RAM) and only expands to `4096` tokens when generating notes/quizzes.
+- **Zero-RAM static screen skip:** If your active window and screen pixels haven't changed (e.g., reading a textbook page), StudyGuardian skips waking up the AI model completely.
 
 ---
 
@@ -10,7 +19,7 @@ StudyGuardian runs quietly on your laptop, periodically checks your screen using
 
 ### 1. Local AI Screen Monitor
 - Captures your screen in memory and pairs it with your active window title (`ctypes.windll.user32` on Windows).
-- Sends the frame to your **local Ollama vision model** (`qwen2.5vl:7b`)—no screenshots leave your laptop.
+- Sends the frame to your **local Ollama vision model** (`qwen3-vl:2b`)—no screenshots leave your laptop.
 - Classifies your activity (`studying`, `distracted`, `idle`, `uncertain`) and summarizes what you are actually doing.
 - **Privacy-first defaults:** Screenshots are **never saved to disk** unless you enable debugging in Settings, and sensitive windows (password managers, banking) are automatically skipped.
 
@@ -34,7 +43,7 @@ When you drift away from your study topic, StudyGuardian escalates across consec
 ### Prerequisites
 - **Windows 10 or Windows 11**
 - **Python 3.10+** ([Download Python](https://www.python.org/downloads/) — check **"Add Python to PATH"** during install)
-- **16 GB RAM recommended** (8 GB RAM works with smaller `3b` models — see below)
+- **8 GB+ RAM** (works smoothly on everyday student laptops without a dedicated GPU!)
 
 ### Step-by-Step Setup
 
@@ -46,7 +55,7 @@ When you drift away from your study topic, StudyGuardian escalates across consec
      ```
 2. **Run the one-time setup script**
    - Double-click **`setup_windows.bat`** (or run it in Command Prompt).
-   - It automatically creates `.venv`, installs dependencies, installs Ollama via `winget` if missing, and downloads `qwen2.5vl:7b` + `qwen2.5:7b`.
+   - It automatically creates `.venv`, installs dependencies, installs Ollama via `winget` if missing, and downloads **`qwen3-vl:2b`** (1.9 GB).
 3. **Launch StudyGuardian**
    - Double-click **`run_windows.bat`**.
 
@@ -56,13 +65,13 @@ When you drift away from your study topic, StudyGuardian escalates across consec
 
 ## Choosing Local Models by Laptop Specs
 
-You can change models anytime in the **Settings** tab inside the app (just run `ollama pull <model>` first):
+You can switch presets anytime in **Settings → Quick Hardware Preset** (just run `ollama pull <model>` first):
 
-| Laptop Specs | Vision Model (Screen Check) | Text Model (Notes & Quizzes) |
-|---|---|---|
-| **8 GB RAM / CPU only** | `qwen2.5vl:3b` or `moondream` | `qwen2.5:3b` |
-| **16 GB RAM / Mid GPU (Default)** | `qwen2.5vl:7b` | `qwen2.5:7b` |
-| **32+ GB RAM / Strong GPU** | `qwen2.5vl:7b` or `gemma3:12b` | `qwen2.5:14b` |
+| Preset / Laptop Specs | Model | Disk Size | Active RAM |
+|---|---|---|---|
+| **Student Saver (Default — 8 GB+ RAM / CPU)** | `qwen3-vl:2b` | ~1.9 GB | ~2.3 – 2.8 GB |
+| **Balanced (16 GB RAM)** | `qwen3-vl:4b` | ~3.3 GB | ~3.8 – 4.5 GB |
+| **High Accuracy (Dedicated GPU 8 GB+ VRAM)** | `qwen3-vl:8b` | ~6.2 GB | ~1.5 GB RAM + VRAM |
 
 ---
 

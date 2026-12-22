@@ -11,19 +11,31 @@ from typing import List
 DEFAULT_DATA_DIR = Path.home() / ".study_guardian"
 
 
+MODEL_PRESETS = {
+    "Student Saver (8GB+ RAM — 1.9 GB)": ("qwen3-vl:2b", "qwen3-vl:2b"),
+    "Balanced (16GB RAM — 3.3 GB)": ("qwen3-vl:4b", "qwen3-vl:4b"),
+    "High Accuracy (Dedicated GPU — 6.2 GB)": ("qwen3-vl:8b", "qwen3-vl:8b"),
+}
+
+
 @dataclass
 class AppConfig:
     ollama_url: str = "http://localhost:11434"
-    vision_model: str = "qwen2.5vl:7b"
-    text_model: str = "qwen2.5:7b"
-    check_interval_seconds: int = 20
+    vision_model: str = "qwen3-vl:2b"
+    text_model: str = "qwen3-vl:2b"
+    check_interval_seconds: int = 30
     grace_checks_before_popup: int = 2
     popup_cooldown_seconds: int = 15
     require_quiz_to_unlock: bool = False
     play_sound_alerts: bool = True
     save_screenshots: bool = False
     hybrid_rules_enabled: bool = True
-    max_image_width: int = 1280
+    low_ram_mode: bool = True
+    skip_unchanged_screens: bool = True
+    vision_num_ctx: int = 2048
+    text_num_ctx: int = 4096
+    keep_alive: str = "20s"
+    max_image_width: int = 960
     request_timeout_seconds: int = 90
     current_study_topic: str = "General Studying"
     data_dir: str = str(DEFAULT_DATA_DIR)

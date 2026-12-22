@@ -60,3 +60,28 @@ def capture_screen_base64(
         image.save(saved_path, format="JPEG", quality=75)
 
     return encode_image_for_vlm(image, max_width=max_width), saved_path
+
+
+def compute_b64_fingerprint(image_base64: str) -> Optional[bytes]:
+    """Compute a tiny 32x18 grayscale fingerprint (576 bytes) from a base64 image."""
+    try:
+        raw = base64.b64decode(image_base64)
+        with Image.open(io.BytesIO(raw)) as img:
+            thumb = img.convert("L").resize((32, 18), Image.Resampling.BILINEAR)
+            return thumb.tobytes()
+    except Exception:
+        return None
+
+
+def fingerprints_similar(
+    fp_a: Optional[bytes],
+    fp_b: Optional[bytes],
+    max_mean_diff: float = 3.0,
+) -> bool:
+    """Return True if two screen fingerprints are visually almost identical."""
+    if not fp_a or not fp_b or len(fp_a) != len(fp_b):
+        return False
+    total_diff = sum(abs(a - b) for a, b in zip(fp_a, fp_b))
+    mean_diff = total_diff / len(fp_a)
+    return mean_diff <= max_mean_diff
+

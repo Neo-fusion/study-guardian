@@ -99,15 +99,23 @@ class OllamaClient:
         messages: List[Dict[str, Any]],
         format_json: bool = False,
         temperature: float = 0.2,
+        num_ctx: Optional[int] = None,
+        keep_alive: Optional[str] = None,
     ) -> str:
+        options: Dict[str, Any] = {"temperature": temperature}
+        if num_ctx is not None and num_ctx > 0:
+            options["num_ctx"] = int(num_ctx)
+
         payload: Dict[str, Any] = {
             "model": model,
             "messages": messages,
             "stream": False,
-            "options": {"temperature": temperature},
+            "options": options,
         }
         if format_json:
             payload["format"] = "json"
+        if keep_alive is not None:
+            payload["keep_alive"] = keep_alive
 
         try:
             resp = requests.post(
@@ -135,6 +143,8 @@ class OllamaClient:
         study_topic: str,
         window_title: str,
         vision_model: str,
+        num_ctx: Optional[int] = 2048,
+        keep_alive: Optional[str] = None,
     ) -> ScreenAnalysisResult:
         messages = [
             {"role": "system", "content": SCREEN_ANALYSIS_SYSTEM_PROMPT},
@@ -144,7 +154,14 @@ class OllamaClient:
                 "images": [image_base64],
             },
         ]
-        raw = self.chat(model=vision_model, messages=messages, format_json=True, temperature=0.1)
+        raw = self.chat(
+            model=vision_model,
+            messages=messages,
+            format_json=True,
+            temperature=0.1,
+            num_ctx=num_ctx,
+            keep_alive=keep_alive,
+        )
         data = extract_json_object(raw)
 
         status = str(data.get("status", "uncertain")).lower().strip()
@@ -166,7 +183,13 @@ class OllamaClient:
             raw_response=raw,
         )
 
-    def ocr_image(self, image_base64: str, vision_model: str) -> str:
+    def ocr_image(
+        self,
+        image_base64: str,
+        vision_model: str,
+        num_ctx: Optional[int] = 3072,
+        keep_alive: Optional[str] = None,
+    ) -> str:
         messages = [
             {"role": "system", "content": OCR_SYSTEM_PROMPT},
             {
@@ -175,7 +198,14 @@ class OllamaClient:
                 "images": [image_base64],
             },
         ]
-        return self.chat(model=vision_model, messages=messages, format_json=False, temperature=0.1)
+        return self.chat(
+            model=vision_model,
+            messages=messages,
+            format_json=False,
+            temperature=0.1,
+            num_ctx=num_ctx,
+            keep_alive=keep_alive,
+        )
 
     def generate_notes(
         self,
@@ -184,6 +214,8 @@ class OllamaClient:
         text_model: str,
         focus_hint: str = "",
         max_chars: int = 24000,
+        num_ctx: Optional[int] = 4096,
+        keep_alive: Optional[str] = None,
     ) -> str:
         truncated = content[:max_chars]
         messages = [
@@ -193,7 +225,14 @@ class OllamaClient:
                 "content": build_notes_user_prompt(title=title, content=truncated, focus_hint=focus_hint),
             },
         ]
-        return self.chat(model=text_model, messages=messages, format_json=False, temperature=0.3)
+        return self.chat(
+            model=text_model,
+            messages=messages,
+            format_json=False,
+            temperature=0.3,
+            num_ctx=num_ctx,
+            keep_alive=keep_alive,
+        )
 
     def generate_quiz(
         self,
@@ -204,6 +243,8 @@ class OllamaClient:
         difficulty: str = "medium",
         question_types: Optional[List[str]] = None,
         max_chars: int = 24000,
+        num_ctx: Optional[int] = 4096,
+        keep_alive: Optional[str] = None,
     ) -> Dict[str, Any]:
         truncated = content[:max_chars]
         messages = [
@@ -219,7 +260,14 @@ class OllamaClient:
                 ),
             },
         ]
-        raw = self.chat(model=text_model, messages=messages, format_json=True, temperature=0.25)
+        raw = self.chat(
+            model=text_model,
+            messages=messages,
+            format_json=True,
+            temperature=0.25,
+            num_ctx=num_ctx,
+            keep_alive=keep_alive,
+        )
         quiz = extract_json_object(raw)
         questions = quiz.get("questions", [])
         if not isinstance(questions, list) or not questions:

@@ -88,6 +88,9 @@ class StudyService:
         if not material:
             raise ValueError(f"Material {material_id} not found.")
 
+        num_ctx = self.config.text_num_ctx if self.config.low_ram_mode else None
+        keep_alive = self.config.keep_alive if self.config.low_ram_mode else "5m"
+
         chunks = _chunk_text(material["content"], chunk_size=20000)
         if len(chunks) == 1:
             markdown = self.ollama.generate_notes(
@@ -95,6 +98,8 @@ class StudyService:
                 content=chunks[0],
                 text_model=self.config.text_model,
                 focus_hint=focus_hint,
+                num_ctx=num_ctx,
+                keep_alive=keep_alive,
             )
         else:
             section_notes: List[str] = []
@@ -104,6 +109,8 @@ class StudyService:
                     content=chunk,
                     text_model=self.config.text_model,
                     focus_hint=focus_hint,
+                    num_ctx=num_ctx,
+                    keep_alive=keep_alive,
                 )
                 section_notes.append(part)
             markdown = "\n\n---\n\n".join(section_notes)
@@ -139,6 +146,9 @@ class StudyService:
         if not material:
             raise ValueError(f"Material {material_id} not found.")
 
+        num_ctx = self.config.text_num_ctx if self.config.low_ram_mode else None
+        keep_alive = self.config.keep_alive if self.config.low_ram_mode else "5m"
+
         quiz_data = self.ollama.generate_quiz(
             title=material["title"],
             content=material["content"],
@@ -146,6 +156,8 @@ class StudyService:
             num_questions=num_questions,
             difficulty=difficulty,
             question_types=question_types,
+            num_ctx=num_ctx,
+            keep_alive=keep_alive,
         )
         quiz_id = self.db.save_quiz(
             material_id=material_id,

@@ -25,11 +25,27 @@ class _FakeOllama(OllamaClient):
     def __init__(self, result: ScreenAnalysisResult):
         super().__init__()
         self._result = result
-        self.called = False
+        self.calls = 0
+        self.last_num_ctx = None
+        self.last_keep_alive = None
 
-    def analyze_screen(self, image_base64, study_topic, window_title, vision_model):
-        self.called = True
+    def analyze_screen(
+        self,
+        image_base64,
+        study_topic,
+        window_title,
+        vision_model,
+        num_ctx=2048,
+        keep_alive=None,
+    ):
+        self.calls += 1
+        self.last_num_ctx = num_ctx
+        self.last_keep_alive = keep_alive
         return self._result
+
+    @property
+    def called(self) -> bool:
+        return self.calls > 0
 
 
 def test_activity_analyzer_privacy_and_rules(tmp_path):
@@ -61,7 +77,7 @@ def test_activity_analyzer_privacy_and_rules(tmp_path):
     assert out_black.source == "rule_blacklist"
     assert not fake_ollama.called
 
-    # Unmatched window falls back to local VLM
+    # Unmatched window falls back to local VLM with low-RAM context/keep_alive
     analyzer_vlm = ActivityAnalyzer(
         cfg,
         ollama=fake_ollama,
@@ -72,3 +88,32 @@ def test_activity_analyzer_privacy_and_rules(tmp_path):
     assert out_vlm.status == "studying"
     assert out_vlm.source == "vlm"
     assert fake_ollama.called
+    assert fake_ollama.last_num_ctx == cfg.vision_num_ctx
+    assert fake_ollama.last_keep_alive == cfg.keep_alive
+
+
+def test_screen_diff_cache_skips_redundant_vlm_calls(tmp_path):
+    from PIL import Image
+    from study_guardian.monitor.screen_capture import encode_image_for_vlm
+
+    img_b64 = encode_image_for_vlm(Image.new("RGB", (64, 64), color=(15, 30, 60)))
+    cfg = AppConfig(data_dir=str(tmp_path), low_ram_mode=True, skip_unchanged_screens=True)
+    fake_ollama = _FakeOllama(
+        ScreenAnalysisResult("studying", 0.92, "Reading lecture PDF", "Textbook visible", "")
+    )
+    analyzer = ActivityAnalyzer(
+        cfg,
+        ollama=fake_ollama,
+        window_title_fn=lambda: "Chrome - Lecture Notes",
+        capture_fn=lambda **_: (img_b64, None),
+    )
+
+    first = analyzer.check_now()
+    assert first.source == "vlm"
+    assert fake_ollama.calls == 1
+
+    second = analyzer.check_now()
+    assert second.source == "screen_diff_cache"
+    assert second.status == "studying"
+    assert fake_ollama.calls == 1
+

@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional
 import customtkinter as ctk
 
 from study_guardian.ai.ollama_client import OllamaClient
-from study_guardian.config import AppConfig, load_config, save_config
+from study_guardian.config import MODEL_PRESETS, AppConfig, load_config, save_config
 from study_guardian.ingestion.web_fetcher import WebSearchResult
 from study_guardian.monitor.activity_analyzer import ActivityAnalyzer, MonitorCheckOutcome
 from study_guardian.monitor.escalation import EscalationAction, EscalationManager
@@ -622,31 +622,59 @@ class StudyGuardianApp(ctk.CTk):
         scroll.grid(row=1, column=0, sticky="nsew")
         scroll.grid_columnconfigure(1, weight=1)
 
-        self.set_ollama_url = self._add_setting_entry(scroll, 0, "Ollama URL", self.config_data.ollama_url)
-        self.set_vision_model = self._add_setting_entry(scroll, 1, "Vision Model", self.config_data.vision_model)
-        self.set_text_model = self._add_setting_entry(scroll, 2, "Text Model", self.config_data.text_model)
+        ctk.CTkLabel(scroll, text="Quick Hardware Preset", font=ctk.CTkFont(size=13, weight="bold")).grid(
+            row=0, column=0, padx=16, pady=8, sticky="w"
+        )
+        self.set_preset_var = tk.StringVar(value=list(MODEL_PRESETS.keys())[0])
+        ctk.CTkOptionMenu(
+            scroll,
+            variable=self.set_preset_var,
+            values=list(MODEL_PRESETS.keys()),
+            command=self._apply_model_preset,
+        ).grid(row=0, column=1, padx=16, pady=8, sticky="ew")
+
+        self.set_ollama_url = self._add_setting_entry(scroll, 1, "Ollama URL", self.config_data.ollama_url)
+        self.set_vision_model = self._add_setting_entry(scroll, 2, "Vision Model", self.config_data.vision_model)
+        self.set_text_model = self._add_setting_entry(scroll, 3, "Text Model", self.config_data.text_model)
         self.set_interval = self._add_setting_entry(
-            scroll, 3, "Check Interval (seconds)", str(self.config_data.check_interval_seconds)
+            scroll, 4, "Check Interval (seconds)", str(self.config_data.check_interval_seconds)
         )
         self.set_grace = self._add_setting_entry(
-            scroll, 4, "Grace Checks Before Fullscreen Popup", str(self.config_data.grace_checks_before_popup)
+            scroll, 5, "Grace Checks Before Fullscreen Popup", str(self.config_data.grace_checks_before_popup)
         )
         self.set_cooldown = self._add_setting_entry(
-            scroll, 5, "Popup Cooldown (seconds)", str(self.config_data.popup_cooldown_seconds)
+            scroll, 6, "Popup Cooldown (seconds)", str(self.config_data.popup_cooldown_seconds)
+        )
+        self.set_keep_alive = self._add_setting_entry(
+            scroll, 7, "Model Idle Unload (e.g., 20s or 0 for instant free)", self.config_data.keep_alive
         )
         self.set_excluded = self._add_setting_entry(
-            scroll, 6, "Privacy Excluded Apps (comma-separated)", ", ".join(self.config_data.excluded_apps)
+            scroll, 8, "Privacy Excluded Apps (comma-separated)", ", ".join(self.config_data.excluded_apps)
         )
         self.set_whitelist = self._add_setting_entry(
-            scroll, 7, "Study Apps Whitelist (comma-separated)", ", ".join(self.config_data.study_apps_whitelist)
+            scroll, 9, "Study Apps Whitelist (comma-separated)", ", ".join(self.config_data.study_apps_whitelist)
         )
         self.set_blacklist = self._add_setting_entry(
-            scroll, 8, "Distraction Apps Blacklist (comma-separated)", ", ".join(self.config_data.distraction_apps_blacklist)
+            scroll, 10, "Distraction Apps Blacklist (comma-separated)", ", ".join(self.config_data.distraction_apps_blacklist)
         )
+
+        self.set_low_ram_var = tk.BooleanVar(value=self.config_data.low_ram_mode)
+        ctk.CTkCheckBox(
+            scroll,
+            text="Low-RAM Student Mode (shrinks context window & unloads idle model RAM quickly)",
+            variable=self.set_low_ram_var,
+        ).grid(row=11, column=0, columnspan=2, padx=16, pady=8, sticky="w")
+
+        self.set_skip_unchanged_var = tk.BooleanVar(value=self.config_data.skip_unchanged_screens)
+        ctk.CTkCheckBox(
+            scroll,
+            text="Skip AI check when active window & screen pixels haven't changed (saves RAM & CPU)",
+            variable=self.set_skip_unchanged_var,
+        ).grid(row=12, column=0, columnspan=2, padx=16, pady=8, sticky="w")
 
         self.set_sound_var = tk.BooleanVar(value=self.config_data.play_sound_alerts)
         ctk.CTkCheckBox(scroll, text="Play sound alerts on distraction escalation", variable=self.set_sound_var).grid(
-            row=9, column=0, columnspan=2, padx=16, pady=8, sticky="w"
+            row=13, column=0, columnspan=2, padx=16, pady=8, sticky="w"
         )
 
         self.set_quiz_unlock_var = tk.BooleanVar(value=self.config_data.require_quiz_to_unlock)
@@ -654,21 +682,21 @@ class StudyGuardianApp(ctk.CTk):
             scroll,
             text="Require answering a study quiz question to dismiss fullscreen popup (when quizzes exist)",
             variable=self.set_quiz_unlock_var,
-        ).grid(row=10, column=0, columnspan=2, padx=16, pady=8, sticky="w")
+        ).grid(row=14, column=0, columnspan=2, padx=16, pady=8, sticky="w")
 
         self.set_hybrid_var = tk.BooleanVar(value=self.config_data.hybrid_rules_enabled)
         ctk.CTkCheckBox(
             scroll,
             text="Enable fast app whitelist/blacklist rules before Vision AI check",
             variable=self.set_hybrid_var,
-        ).grid(row=11, column=0, columnspan=2, padx=16, pady=8, sticky="w")
+        ).grid(row=15, column=0, columnspan=2, padx=16, pady=8, sticky="w")
 
         self.set_save_shots_var = tk.BooleanVar(value=self.config_data.save_screenshots)
         ctk.CTkCheckBox(
             scroll,
             text="Save captured screenshots locally for debugging (disabled by default for privacy)",
             variable=self.set_save_shots_var,
-        ).grid(row=12, column=0, columnspan=2, padx=16, pady=8, sticky="w")
+        ).grid(row=16, column=0, columnspan=2, padx=16, pady=8, sticky="w")
 
         ctk.CTkButton(
             scroll,
@@ -677,9 +705,19 @@ class StudyGuardianApp(ctk.CTk):
             hover_color="#15803D",
             height=40,
             command=self._save_settings,
-        ).grid(row=13, column=0, padx=16, pady=18, sticky="w")
+        ).grid(row=17, column=0, padx=16, pady=18, sticky="w")
 
         return frame
+
+    def _apply_model_preset(self, preset_name: str) -> None:
+        pair = MODEL_PRESETS.get(preset_name)
+        if not pair:
+            return
+        v_model, t_model = pair
+        self.set_vision_model.delete(0, "end")
+        self.set_vision_model.insert(0, v_model)
+        self.set_text_model.delete(0, "end")
+        self.set_text_model.insert(0, t_model)
 
     def _add_setting_entry(self, parent: ctk.CTkScrollableFrame, row: int, label: str, value: str) -> ctk.CTkEntry:
         ctk.CTkLabel(parent, text=label, font=ctk.CTkFont(size=13)).grid(
@@ -1236,11 +1274,12 @@ class StudyGuardianApp(ctk.CTk):
     def _save_settings(self) -> None:
         try:
             self.config_data.ollama_url = self.set_ollama_url.get().strip() or "http://localhost:11434"
-            self.config_data.vision_model = self.set_vision_model.get().strip() or "qwen2.5vl:7b"
-            self.config_data.text_model = self.set_text_model.get().strip() or "qwen2.5:7b"
+            self.config_data.vision_model = self.set_vision_model.get().strip() or "qwen3-vl:2b"
+            self.config_data.text_model = self.set_text_model.get().strip() or "qwen3-vl:2b"
             self.config_data.check_interval_seconds = max(5, int(self.set_interval.get().strip()))
             self.config_data.grace_checks_before_popup = max(1, int(self.set_grace.get().strip()))
             self.config_data.popup_cooldown_seconds = max(3, int(self.set_cooldown.get().strip()))
+            self.config_data.keep_alive = self.set_keep_alive.get().strip() or "20s"
             self.config_data.excluded_apps = [
                 x.strip() for x in self.set_excluded.get().split(",") if x.strip()
             ]
@@ -1250,6 +1289,8 @@ class StudyGuardianApp(ctk.CTk):
             self.config_data.distraction_apps_blacklist = [
                 x.strip() for x in self.set_blacklist.get().split(",") if x.strip()
             ]
+            self.config_data.low_ram_mode = bool(self.set_low_ram_var.get())
+            self.config_data.skip_unchanged_screens = bool(self.set_skip_unchanged_var.get())
             self.config_data.play_sound_alerts = bool(self.set_sound_var.get())
             self.config_data.require_quiz_to_unlock = bool(self.set_quiz_unlock_var.get())
             self.config_data.hybrid_rules_enabled = bool(self.set_hybrid_var.get())

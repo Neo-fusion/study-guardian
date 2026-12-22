@@ -35,10 +35,10 @@ if errorlevel 1 (
     echo [3/4] Ollama is already installed.
 )
 
-echo [4/4] Pulling local AI models (16GB RAM recommended: qwen2.5vl:7b + qwen2.5:7b)...
-ollama pull qwen2.5vl:7b
-ollama pull qwen2.5:7b
+echo [4/4] Pulling lightweight student-friendly AI model (qwen3-vl:2b - only 1.9 GB, handles vision + notes + tests)...
+ollama pull qwen3-vl:2b
 
 echo.
 echo Setup complete! Double-click run_windows.bat to start StudyGuardian.
+echo (Optional: for 16GB+ GPU laptops, you can pull qwen3-vl:4b or qwen3-vl:8b and pick a preset in Settings.)
 pause
